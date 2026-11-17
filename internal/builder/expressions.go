@@ -32,11 +32,11 @@ func (b *Builder) parseAssignment() ast.Node {
 	startTok := b.peek()
 
 	left := b.parseTernary()
-	
+
 	if b.isAssignmentOperator() {
 		op := b.advance().Value
 		right := b.parseAssignment()
-		
+
 		node := &ast.BinaryOperation{
 			BaseNode: ast.BaseNode{Type: ast.NodeBinaryOperation},
 			Operator: op,
@@ -46,19 +46,19 @@ func (b *Builder) parseAssignment() ast.Node {
 		b.setLocation(node, startTok, b.previous())
 		return node
 	}
-	
+
 	return left
 }
 
 func (b *Builder) parseTernary() ast.Node {
 	condition := b.parseLogicalOr()
-	
+
 	if b.check(lexer.QUESTION) {
 		b.advance() // ?
 		trueExpr := b.parseExpression()
 		b.expect(lexer.COLON)
 		falseExpr := b.parseTernary()
-		
+
 		return &ast.Conditional{
 			BaseNode:        ast.BaseNode{Type: ast.NodeConditional},
 			Condition:       condition,
@@ -66,7 +66,7 @@ func (b *Builder) parseTernary() ast.Node {
 			FalseExpression: falseExpr,
 		}
 	}
-	
+
 	return condition
 }
 
@@ -74,7 +74,7 @@ func (b *Builder) parseLogicalOr() ast.Node {
 	startTok := b.peek()
 
 	left := b.parseLogicalAnd()
-	
+
 	for b.check(lexer.OR) {
 		op := b.advance().Value
 		right := b.parseLogicalAnd()
@@ -87,7 +87,7 @@ func (b *Builder) parseLogicalOr() ast.Node {
 		b.setLocation(node, startTok, b.previous())
 		left = node
 	}
-	
+
 	return left
 }
 
@@ -95,7 +95,7 @@ func (b *Builder) parseLogicalAnd() ast.Node {
 	startTok := b.peek()
 
 	left := b.parseEquality()
-	
+
 	for b.check(lexer.AND) {
 		op := b.advance().Value
 		right := b.parseEquality()
@@ -108,7 +108,7 @@ func (b *Builder) parseLogicalAnd() ast.Node {
 		b.setLocation(node, startTok, b.previous())
 		left = node
 	}
-	
+
 	return left
 }
 
@@ -116,7 +116,7 @@ func (b *Builder) parseEquality() ast.Node {
 	startTok := b.peek()
 
 	left := b.parseRelational()
-	
+
 	for b.check(lexer.EQ) || b.check(lexer.NEQ) {
 		op := b.advance().Value
 		right := b.parseRelational()
@@ -129,7 +129,7 @@ func (b *Builder) parseEquality() ast.Node {
 		b.setLocation(node, startTok, b.previous())
 		left = node
 	}
-	
+
 	return left
 }
 
@@ -137,7 +137,7 @@ func (b *Builder) parseRelational() ast.Node {
 	startTok := b.peek()
 
 	left := b.parseBitwiseOr()
-	
+
 	for b.check(lexer.LT) || b.check(lexer.GT) || b.check(lexer.LTE) || b.check(lexer.GTE) {
 		op := b.advance().Value
 		right := b.parseBitwiseOr()
@@ -150,7 +150,7 @@ func (b *Builder) parseRelational() ast.Node {
 		b.setLocation(node, startTok, b.previous())
 		left = node
 	}
-	
+
 	return left
 }
 
@@ -158,7 +158,7 @@ func (b *Builder) parseBitwiseOr() ast.Node {
 	startTok := b.peek()
 
 	left := b.parseBitwiseXor()
-	
+
 	for b.check(lexer.BIT_OR) {
 		op := b.advance().Value
 		right := b.parseBitwiseXor()
@@ -171,7 +171,7 @@ func (b *Builder) parseBitwiseOr() ast.Node {
 		b.setLocation(node, startTok, b.previous())
 		left = node
 	}
-	
+
 	return left
 }
 
@@ -179,7 +179,7 @@ func (b *Builder) parseBitwiseXor() ast.Node {
 	startTok := b.peek()
 
 	left := b.parseBitwiseAnd()
-	
+
 	for b.check(lexer.BIT_XOR) {
 		op := b.advance().Value
 		right := b.parseBitwiseAnd()
@@ -192,7 +192,7 @@ func (b *Builder) parseBitwiseXor() ast.Node {
 		b.setLocation(node, startTok, b.previous())
 		left = node
 	}
-	
+
 	return left
 }
 
@@ -200,7 +200,7 @@ func (b *Builder) parseBitwiseAnd() ast.Node {
 	startTok := b.peek()
 
 	left := b.parseShift()
-	
+
 	for b.check(lexer.BIT_AND) {
 		op := b.advance().Value
 		right := b.parseShift()
@@ -213,7 +213,7 @@ func (b *Builder) parseBitwiseAnd() ast.Node {
 		b.setLocation(node, startTok, b.previous())
 		left = node
 	}
-	
+
 	return left
 }
 
@@ -221,7 +221,7 @@ func (b *Builder) parseShift() ast.Node {
 	startTok := b.peek()
 
 	left := b.parseAdditive()
-	
+
 	for b.check(lexer.SHL) || b.check(lexer.SHR) || b.check(lexer.SAR) {
 		op := b.advance().Value
 		right := b.parseAdditive()
@@ -234,7 +234,7 @@ func (b *Builder) parseShift() ast.Node {
 		b.setLocation(node, startTok, b.previous())
 		left = node
 	}
-	
+
 	return left
 }
 
@@ -242,7 +242,7 @@ func (b *Builder) parseAdditive() ast.Node {
 	startTok := b.peek()
 
 	left := b.parseMultiplicative()
-	
+
 	for b.check(lexer.ADD) || b.check(lexer.SUB) {
 		op := b.advance().Value
 		right := b.parseMultiplicative()
@@ -255,7 +255,7 @@ func (b *Builder) parseAdditive() ast.Node {
 		b.setLocation(node, startTok, b.previous())
 		left = node
 	}
-	
+
 	return left
 }
 
@@ -263,7 +263,7 @@ func (b *Builder) parseMultiplicative() ast.Node {
 	startTok := b.peek()
 
 	left := b.parseExponentiation()
-	
+
 	for b.check(lexer.MUL) || b.check(lexer.DIV) || b.check(lexer.MOD) {
 		op := b.advance().Value
 		right := b.parseExponentiation()
@@ -276,7 +276,7 @@ func (b *Builder) parseMultiplicative() ast.Node {
 		b.setLocation(node, startTok, b.previous())
 		left = node
 	}
-	
+
 	return left
 }
 
@@ -284,7 +284,7 @@ func (b *Builder) parseExponentiation() ast.Node {
 	startTok := b.peek()
 
 	left := b.parseUnary()
-	
+
 	if b.check(lexer.EXP) {
 		op := b.advance().Value
 		right := b.parseExponentiation() // Right associative
@@ -297,16 +297,16 @@ func (b *Builder) parseExponentiation() ast.Node {
 		b.setLocation(node, startTok, b.previous())
 		left = node
 	}
-	
+
 	return left
 }
 
 func (b *Builder) parseUnary() ast.Node {
-	if b.check(lexer.NOT) || b.check(lexer.BIT_NOT) || b.check(lexer.SUB) || 
-	   b.check(lexer.ADD) || b.check(lexer.INC) || b.check(lexer.DEC) || b.check(lexer.DELETE) {
+	if b.check(lexer.NOT) || b.check(lexer.BIT_NOT) || b.check(lexer.SUB) ||
+		b.check(lexer.ADD) || b.check(lexer.INC) || b.check(lexer.DEC) || b.check(lexer.DELETE) {
 		op := b.advance().Value
 		expr := b.parseUnary()
-		
+
 		return &ast.UnaryOperation{
 			BaseNode:      ast.BaseNode{Type: ast.NodeUnaryOperation},
 			Operator:      op,
@@ -314,13 +314,13 @@ func (b *Builder) parseUnary() ast.Node {
 			IsPrefix:      true,
 		}
 	}
-	
+
 	return b.parsePostfix()
 }
 
 func (b *Builder) parsePostfix() ast.Node {
 	expr := b.parseCallMemberIndex()
-	
+
 	for b.check(lexer.INC) || b.check(lexer.DEC) {
 		op := b.advance().Value
 		expr = &ast.UnaryOperation{
@@ -330,7 +330,7 @@ func (b *Builder) parsePostfix() ast.Node {
 			IsPrefix:      false,
 		}
 	}
-	
+
 	return expr
 }
 
@@ -350,15 +350,15 @@ func (b *Builder) parseCallMemberIndex() ast.Node {
 			b.setLocation(expr, startTok, b.previous())
 		} else if b.check(lexer.LBRACK) {
 			b.advance() // [
-			
+
 			var indexStart ast.Node
 			var indexEnd ast.Node
 			isRange := false
-			
+
 			if !b.check(lexer.COLON) && !b.check(lexer.RBRACK) {
 				indexStart = b.parseExpression()
 			}
-			
+
 			if b.check(lexer.COLON) {
 				isRange = true
 				b.advance() // :
@@ -366,9 +366,9 @@ func (b *Builder) parseCallMemberIndex() ast.Node {
 					indexEnd = b.parseExpression()
 				}
 			}
-			
+
 			b.expect(lexer.RBRACK)
-			
+
 			if isRange {
 				expr = &ast.IndexRangeAccess{
 					BaseNode:   ast.BaseNode{Type: ast.NodeIndexRangeAccess},
@@ -395,30 +395,30 @@ func (b *Builder) parseCallMemberIndex() ast.Node {
 			break
 		}
 	}
-	
+
 	return expr
 }
 
 func (b *Builder) parseFunctionCall(callee ast.Node) *ast.FunctionCall {
 	b.expect(lexer.LPAREN)
-	
+
 	node := &ast.FunctionCall{
 		BaseNode:   ast.BaseNode{Type: ast.NodeFunctionCall},
 		Expression: callee,
 		Arguments:  make([]ast.Node, 0),
 	}
-	
+
 	// Check for named arguments
 	if b.check(lexer.LBRACE) {
 		b.advance() // {
 		for !b.check(lexer.RBRACE) && !b.isAtEnd() {
-			nameTok := b.expect(lexer.IDENTIFIER)
+			nameTok := b.expectMemberName()
 			b.expect(lexer.COLON)
 			value := b.parseExpression()
-			
+
 			node.Names = append(node.Names, nameTok.Value)
 			node.Arguments = append(node.Arguments, value)
-			
+
 			if !b.check(lexer.RBRACE) {
 				b.expect(lexer.COMMA)
 			}
@@ -427,41 +427,41 @@ func (b *Builder) parseFunctionCall(callee ast.Node) *ast.FunctionCall {
 	} else {
 		node.Arguments = b.parseExpressionList()
 	}
-	
+
 	b.expect(lexer.RPAREN)
 	return node
 }
 
 func (b *Builder) parseFunctionCallOptions(expr ast.Node) *ast.FunctionCallOptions {
 	b.expect(lexer.LBRACE)
-	
+
 	node := &ast.FunctionCallOptions{
 		BaseNode:   ast.BaseNode{Type: ast.NodeFunctionCallOptions},
 		Expression: expr,
 		Names:      make([]string, 0),
 		Options:    make([]ast.Node, 0),
 	}
-	
+
 	for !b.check(lexer.RBRACE) && !b.isAtEnd() {
-		nameTok := b.expect(lexer.IDENTIFIER)
+		nameTok := b.expectMemberName()
 		b.expect(lexer.COLON)
 		value := b.parseExpression()
-		
+
 		node.Names = append(node.Names, nameTok.Value)
 		node.Options = append(node.Options, value)
-		
+
 		if !b.check(lexer.RBRACE) {
 			b.expect(lexer.COMMA)
 		}
 	}
-	
+
 	b.expect(lexer.RBRACE)
 	return node
 }
 
 func (b *Builder) parsePrimary() ast.Node {
 	tok := b.peek()
-	
+
 	switch tok.Type {
 	case lexer.IDENTIFIER:
 		b.advance()
@@ -469,7 +469,7 @@ func (b *Builder) parsePrimary() ast.Node {
 			BaseNode: ast.BaseNode{Type: ast.NodeIdentifier},
 			Name:     tok.Value,
 		}
-	
+
 	// Contextual keywords can also be used as identifiers in expressions
 	case lexer.FROM, lexer.ERROR, lexer.REVERT, lexer.GLOBAL, lexer.TRANSIENT, lexer.LAYOUT, lexer.AT:
 		b.advance()
@@ -477,56 +477,56 @@ func (b *Builder) parsePrimary() ast.Node {
 			BaseNode: ast.BaseNode{Type: ast.NodeIdentifier},
 			Name:     tok.Value,
 		}
-	
+
 	case lexer.NUMBER:
 		b.advance()
 		return b.parseNumberLiteral(tok)
-	
+
 	case lexer.HEX_NUMBER:
 		b.advance()
 		return &ast.NumberLiteral{
 			BaseNode: ast.BaseNode{Type: ast.NodeNumberLiteral},
 			Number:   tok.Value,
 		}
-	
+
 	case lexer.STRING, lexer.HEX_STRING, lexer.UNICODE_STRING:
 		return b.parseStringLiteral()
-	
+
 	case lexer.TRUE:
 		b.advance()
 		return &ast.BooleanLiteral{
 			BaseNode: ast.BaseNode{Type: ast.NodeBooleanLiteral},
 			Value:    true,
 		}
-	
+
 	case lexer.FALSE:
 		b.advance()
 		return &ast.BooleanLiteral{
 			BaseNode: ast.BaseNode{Type: ast.NodeBooleanLiteral},
 			Value:    false,
 		}
-	
+
 	case lexer.LPAREN:
 		return b.parseTupleOrParenthesized()
-	
+
 	case lexer.LBRACK:
 		return b.parseArrayLiteral()
-	
+
 	case lexer.NEW:
 		return b.parseNewExpression()
-	
+
 	case lexer.TYPE:
 		return b.parseTypeExpression()
-	
+
 	case lexer.PAYABLE:
 		return b.parsePayableConversion()
-	
+
 	// Elementary type names as expressions
 	case lexer.ADDRESS, lexer.BOOL, lexer.STRING_TYPE, lexer.BYTES,
 		lexer.INT, lexer.UINT, lexer.BYTE, lexer.BYTES_N,
 		lexer.FIXED, lexer.UFIXED, lexer.FIXED_N, lexer.UFIXED_N:
 		return b.parseElementaryTypeName()
-	
+
 	default:
 		b.addError("expected expression")
 		b.advance()
@@ -542,12 +542,12 @@ func (b *Builder) parseNumberLiteral(tok lexer.Token) *ast.NumberLiteral {
 		BaseNode: ast.BaseNode{Type: ast.NodeNumberLiteral},
 		Number:   tok.Value,
 	}
-	
+
 	// Check for number unit
 	if b.checkNumberUnit() {
 		node.SubDenomination = b.advance().Value
 	}
-	
+
 	return node
 }
 
@@ -555,7 +555,7 @@ func (b *Builder) parseStringLiteral() ast.Node {
 	var parts []string
 	var isUnicode bool
 	var isHex bool
-	
+
 	for b.check(lexer.STRING) || b.check(lexer.UNICODE_STRING) || b.check(lexer.HEX_STRING) {
 		tok := b.advance()
 		parts = append(parts, tok.Value)
@@ -566,7 +566,7 @@ func (b *Builder) parseStringLiteral() ast.Node {
 			isHex = true
 		}
 	}
-	
+
 	if isHex {
 		return &ast.HexLiteral{
 			BaseNode: ast.BaseNode{Type: ast.NodeHexLiteral},
@@ -574,7 +574,7 @@ func (b *Builder) parseStringLiteral() ast.Node {
 			Parts:    parts,
 		}
 	}
-	
+
 	return &ast.StringLiteral{
 		BaseNode:  ast.BaseNode{Type: ast.NodeStringLiteral},
 		Value:     parts[0],
@@ -585,7 +585,7 @@ func (b *Builder) parseStringLiteral() ast.Node {
 
 func (b *Builder) parseTupleOrParenthesized() ast.Node {
 	startTok := b.advance() // (
-	
+
 	// Empty tuple
 	if b.check(lexer.RPAREN) {
 		b.advance()
@@ -595,10 +595,10 @@ func (b *Builder) parseTupleOrParenthesized() ast.Node {
 			IsArray:    false,
 		}
 	}
-	
+
 	// Parse first expression
 	var components []ast.Node
-	
+
 	// Check for empty component
 	if b.check(lexer.COMMA) {
 		components = append(components, nil)
@@ -606,7 +606,7 @@ func (b *Builder) parseTupleOrParenthesized() ast.Node {
 		expr := b.parseExpression()
 		components = append(components, expr)
 	}
-	
+
 	// If followed by comma, it's a tuple
 	if b.check(lexer.COMMA) {
 		for b.check(lexer.COMMA) {
@@ -618,7 +618,7 @@ func (b *Builder) parseTupleOrParenthesized() ast.Node {
 			}
 		}
 		b.expect(lexer.RPAREN)
-		
+
 		node := &ast.TupleExpression{
 			BaseNode:   ast.BaseNode{Type: ast.NodeTupleExpression},
 			Components: components,
@@ -627,7 +627,7 @@ func (b *Builder) parseTupleOrParenthesized() ast.Node {
 		b.setLocation(node, startTok, b.previous())
 		return node
 	}
-	
+
 	// Single expression in parentheses
 	b.expect(lexer.RPAREN)
 	return components[0]
@@ -635,17 +635,17 @@ func (b *Builder) parseTupleOrParenthesized() ast.Node {
 
 func (b *Builder) parseArrayLiteral() *ast.TupleExpression {
 	startTok := b.advance() // [
-	
+
 	node := &ast.TupleExpression{
 		BaseNode:   ast.BaseNode{Type: ast.NodeTupleExpression},
 		Components: make([]ast.Node, 0),
 		IsArray:    true,
 	}
-	
+
 	if !b.check(lexer.RBRACK) {
 		node.Components = b.parseExpressionList()
 	}
-	
+
 	b.expect(lexer.RBRACK)
 	b.setLocation(node, startTok, b.previous())
 	return node
@@ -653,14 +653,14 @@ func (b *Builder) parseArrayLiteral() *ast.TupleExpression {
 
 func (b *Builder) parseNewExpression() *ast.NewExpression {
 	startTok := b.advance() // new
-	
+
 	typeName := b.parseTypeName()
-	
+
 	node := &ast.NewExpression{
 		BaseNode: ast.BaseNode{Type: ast.NodeNewExpression},
 		TypeName: typeName,
 	}
-	
+
 	b.setLocation(node, startTok, b.previous())
 	return node
 }
@@ -670,7 +670,7 @@ func (b *Builder) parseTypeExpression() ast.Node {
 	b.expect(lexer.LPAREN)
 	typeName := b.parseTypeName()
 	b.expect(lexer.RPAREN)
-	
+
 	// Return the type name as a member access: type(T)
 	return &ast.FunctionCall{
 		BaseNode: ast.BaseNode{Type: ast.NodeFunctionCall},
@@ -687,7 +687,7 @@ func (b *Builder) parsePayableConversion() ast.Node {
 	b.expect(lexer.LPAREN)
 	expr := b.parseExpression()
 	b.expect(lexer.RPAREN)
-	
+
 	node := &ast.FunctionCall{
 		BaseNode: ast.BaseNode{Type: ast.NodeFunctionCall},
 		Expression: &ast.ElementaryTypeName{
@@ -697,20 +697,20 @@ func (b *Builder) parsePayableConversion() ast.Node {
 		},
 		Arguments: []ast.Node{expr},
 	}
-	
+
 	b.setLocation(node, startTok, b.previous())
 	return node
 }
 
 func (b *Builder) parseExpressionList() []ast.Node {
 	var exprs []ast.Node
-	
+
 	if b.check(lexer.RPAREN) || b.check(lexer.RBRACK) || b.check(lexer.RBRACE) {
 		return exprs
 	}
-	
+
 	exprs = append(exprs, b.parseExpression())
-	
+
 	for b.check(lexer.COMMA) {
 		b.advance() // ,
 		if b.check(lexer.RPAREN) || b.check(lexer.RBRACK) || b.check(lexer.RBRACE) {
@@ -718,7 +718,7 @@ func (b *Builder) parseExpressionList() []ast.Node {
 		}
 		exprs = append(exprs, b.parseExpression())
 	}
-	
+
 	return exprs
 }
 
@@ -744,4 +744,3 @@ func (b *Builder) checkNumberUnit() bool {
 	}
 	return false
 }
-

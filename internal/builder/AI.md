@@ -42,6 +42,7 @@ type Error   struct { Message string; Line, Column int } // builder.go:13
 - `synchronize` (95): skips to the next `;` or top-level keyword after an error.
 - `isContextualKeyword()` (132): `FROM|ERROR|REVERT|GLOBAL|TRANSIENT|LAYOUT|AT` — keywords usable as identifiers.
 - `expectMemberName()` (147): identifier **or** contextual keyword; **use this for every declaration NAME** (struct members types.go:353, enum values types.go:388) instead of bare `expect(IDENTIFIER)`, or a member named `from` desyncs the parser and silently drops the rest of the contract.
+- `parseFunctionCall` and `parseFunctionCallOptions` use `expectMemberName()` for names inside `{name: value}` groups. Bare `expect(IDENTIFIER)` rejects contextual keywords such as `from` and can desynchronize the rest of a contract in tolerant mode.
 - `isYulIdentifier()` / `expectYulIdentifier()`: inside assembly, any keyword
   token that is not a Yul keyword (`let if for switch case default function
   break continue true false hex`) is an ordinary Yul identifier. Use these, not

@@ -35,6 +35,7 @@ type Options struct {
 
 - `parser_test.go` — broad construct coverage (the main suite).
 - `struct_contextual_keyword_test.go` — regression for the contextual-keyword member desync (struct field / enum value named `from`) and `ParseWithErrors` surfacing tolerant errors.
+- `named_args_contextual_keyword_test.go` — regression for every contextual keyword as a named argument and for `from` as a call-option name, including preservation of later functions and clean `ParseWithErrors` results.
 - `TestLocalVarContextualKeyword` proves the v0.1.11 local-declaration repair:
   storage, memory, elementary, and calldata declarations may use contextual
   keyword names without recovered errors or loss of later functions.
