@@ -196,6 +196,11 @@ verified contracts such as MUSystem (`100 * 1 finney`) lost everything after
 the first unit to tolerant-mode recovery; upgrade if you analyze contracts
 compiled before Solidity 0.7.
 
+Version 0.1.15 accepts contextual keywords in named arguments and call options,
+including forms such as `receiveWithAuthorization({from: ...})` and
+`target.call{from: ...}(...)`. Earlier versions reported a parse error and could
+lose the rest of the enclosing contract in tolerant mode.
+
 ## Development
 
 ```bash

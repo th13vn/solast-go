@@ -72,3 +72,30 @@ contract A {
 		t.Fatalf("option names = %v, values = %d; want [from] and one value", options.Names, len(options.Options))
 	}
 }
+
+func TestFunctionCallOptionsAcceptMultipleNames(t *testing.T) {
+	src := `pragma solidity ^0.8.20;
+contract A {
+	function f(address target) external {
+		target.call{from: 1, value: 2}(" ");
+	}
+}`
+	unit, errs, err := ParseWithErrors(src, &Options{Tolerant: true})
+	if err != nil {
+		t.Fatalf("ParseWithErrors: %v", err)
+	}
+	if len(errs) != 0 {
+		t.Fatalf("expected a clean parse, got %d recovered errors: %v", len(errs), errs)
+	}
+	contract := findContract(unit, "A")
+	fn := contract.SubNodes[0].(*ast.FunctionDefinition)
+	stmt := fn.Body.Statements[0].(*ast.ExpressionStatement)
+	call := stmt.Expression.(*ast.FunctionCall)
+	options := call.Expression.(*ast.FunctionCallOptions)
+	if got, want := options.Names, []string{"from", "value"}; fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("option names = %v, want %v", got, want)
+	}
+	if len(options.Options) != 2 {
+		t.Fatalf("option values = %d, want 2", len(options.Options))
+	}
+}
