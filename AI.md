@@ -1,45 +1,55 @@
-# solast-go — Repository Index (AI-readable)
+# solast-go
 
-A hand-written Solidity parser in Go: source text → tokens → AST. Consumed by w3goaudit. This index maps the codebase for agents; each package has its own `AI.md` with file:line detail.
+A hand-written Solidity parser in Go. It converts source text to tokens and an AST for w3goaudit.
+Each package has its own AI.md with file and line references.
 
-## Pipeline
+## Layout
 
-```
-source .sol
-  └─ internal/lexer   →  []Token              (tokenizer)
-       └─ internal/builder → *ast.SourceUnit  (recursive-descent parser)
-            └─ pkg/ast        (node structs + visitor)
-                 └─ pkg/parser  (public API: Parse / ParseWithErrors / ParseToJSON)
-                      └─ cmd/solast (CLI), external consumers (w3goaudit)
-```
+| Path | What |
+|---|---|
+| `internal/lexer/` | Tokenizer. See [package map](internal/lexer/AI.md). |
+| `internal/builder/` | Authoritative recursive-descent parser. See [package map](internal/builder/AI.md). |
+| `pkg/ast/` | AST node structs and visitor walkers. See [package map](pkg/ast/AI.md). |
+| `pkg/parser/` | Public API: Parse, ParseWithErrors, ParseToJSON. See [package map](pkg/parser/AI.md). |
+| `pkg/version/` | Solidity version and pragma detection. See [package map](pkg/version/AI.md). |
+| `cmd/solast/` | CLI for parsing, validation, version detection. See [package map](cmd/solast/AI.md). |
+| `grammar/` | Reference ANTLR grammar, not runtime. See [package map](grammar/AI.md). |
+| `scripts/` | Reference ANTLR generation script. See [package map](scripts/AI.md). |
 
-## Packages
+The pipeline is source text, lexer tokens, builder AST, public parser API, then CLI or external consumers.
 
-| Path | Role | INDEX |
-|------|------|-------|
-| `internal/lexer` | Tokenizer (keywords, literals, operators) | [internal/lexer/AI.md](internal/lexer/AI.md) |
-| `internal/builder` | Recursive-descent parser (authoritative) | [internal/builder/AI.md](internal/builder/AI.md) |
-| `pkg/ast` | AST node types + visitor walkers | [pkg/ast/AI.md](pkg/ast/AI.md) |
-| `pkg/parser` | Public API (import this) | [pkg/parser/AI.md](pkg/parser/AI.md) |
-| `pkg/version` | Solidity version/pragma detection | [pkg/version/AI.md](pkg/version/AI.md) |
-| `cmd/solast` | CLI (parse/validate/version-detect) | [cmd/solast/AI.md](cmd/solast/AI.md) |
-| `grammar` | Reference ANTLR `.g4` (NOT runtime) | [grammar/AI.md](grammar/AI.md) |
-| `scripts` | `generate.sh` (ANTLR, reference) | [scripts/AI.md](scripts/AI.md) |
+## Run and verify
 
-## Key facts for agents
+- Build: `go build -o solast ./cmd/solast`.
+- Verify: `go test -count=1 ./...`.
+- Additional gates: `go test -race -count=1 ./...`, `go test -shuffle=on -count=3 ./...`, `go vet ./...`.
 
-1. **The parser is hand-written.** `grammar/*.g4` + `make generate` are reference only; editing them does not change behavior. New syntax = edit lexer + builder + ast by hand.
-2. **Tolerant mode is the default for tooling.** `expect()` does NOT advance on mismatch in tolerant mode; recovery is via `synchronize()`. A mis-handled token can desync and silently drop the rest of a contract — always use `expectMemberName()` for declaration names, and prefer `ParseWithErrors` to detect silent truncation.
-3. **Contextual keywords** (`from`, `error`, `revert`, `global`, `transient`, `layout`, `at`) are valid identifiers in many positions – handle them in lexer + `isContextualKeyword`/`expectMemberName`. Since v0.1.11, local-variable declaration lookahead accepts the same contextual-keyword names as `parseVariableDeclaration`, preventing tolerant-parser desynchronization on shapes such as `UserInfo storage from = ...`. Since v0.1.12 the same lookahead refuses the declaration path when `(` follows an elementary type, so a statement-leading conversion call such as `address(x).call(b)` or `address(x).delegatecall(b)` parses as an expression instead of being dropped. Since v0.1.13, inside assembly every non-Yul keyword is a Yul identifier (`isYulIdentifier`), so `address()`, `return(p, n)` and `revert(p, n)` no longer desync or vanish; see [internal/builder/AI.md](internal/builder/AI.md) for the other backlog repairs (Yul `->`, dotted using entries, error parameter names, for-init, qualified array locals, tuple backtracking). Since v0.1.14 the number-unit list also accepts the pre-0.7 `szabo`/`finney`. Since v0.1.15, named arguments and call-option names also use `expectMemberName()`, so forms such as `receiveWithAuthorization({from: ...})` parse without recovery.
-4. **Public API is a contract.** `pkg/parser` and the JSON node shape are depended on by w3goaudit — additive changes only.
-5. Module version = `VERSION` file + matching `vX.Y.Z` git tag (distinct from `pkg/version`, which is Solidity versions).
+## Invariants
 
-## Docs
+- The parser is hand-written. Editing `grammar/*.g4` or running `make generate` does not change runtime behavior. New syntax requires lexer, builder and AST edits by hand.
+- Tolerant mode is the default for tooling. `expect()` does not advance on mismatch; recovery uses `synchronize()`. Mishandled tokens can silently drop the rest of a contract. Use `expectMemberName()` for declaration names and prefer `ParseWithErrors` to detect truncation.
+- Contextual keywords `from`, `error`, `revert`, `global`, `transient`, `layout` and `at` can be identifiers. Handle them in the lexer and `isContextualKeyword`/`expectMemberName`.
+- Local-variable declaration lookahead must accept the same contextual-keyword names as `parseVariableDeclaration`, including `UserInfo storage from = ...`.
+- When `(` follows an elementary type, local-declaration lookahead must choose the expression path. Statement-leading conversions such as `address(x).call(b)` and `address(x).delegatecall(b)` must not be dropped.
+- Inside assembly, every non-Yul keyword is a Yul identifier via `isYulIdentifier`. Preserve `address()`, `return(p, n)` and `revert(p, n)`. Other syntax repairs cover Yul `->`, dotted using entries, error parameter names, for-init, qualified array locals and tuple backtracking; see `internal/builder/AI.md`.
+- The number-unit list accepts the pre-0.7 `szabo` and `finney` units.
+- Named arguments and call-option names use `expectMemberName()`. Forms such as `receiveWithAuthorization({from: ...})` must parse without recovery.
+- `pkg/parser` and the JSON node shape are public contracts consumed by w3goaudit. Changes must be additive.
+- Module version is the `VERSION` file plus a matching `vX.Y.Z` git tag. This is distinct from Solidity versions in `pkg/version`.
+- To update grammar or add Solidity syntax, use the `solast-go-update` skill. Its availability needs owner confirmation; see NOW.md.
 
-- [docs/overview.md](docs/overview.md) — what & why
-- [docs/architecture.md](docs/architecture.md) — pipeline internals (AI-oriented)
-- [docs/getting-started.md](docs/getting-started.md) — install & first parse
-- [docs/development.md](docs/development.md) — dev setup, build, "adding a feature" walkthrough
-- [docs/contributing.md](docs/contributing.md) — contribution flow
+## Read when
 
-To update grammar / add Solidity syntax, use the **`solast-go-update`** skill.
+Open these only when the task needs them. Search old records with `rg -l <topic> <folder>`; never load a folder whole.
+
+| When you need | Read |
+|---|---|
+| Current work and unresolved owner decisions | `.vscode/.ai/NOW.md` |
+| What the project does | `docs/overview.md` |
+| Pipeline internals | `docs/architecture.md` |
+| Installation and first parse | `docs/getting-started.md` |
+| Development setup and adding syntax | `docs/development.md` |
+| Contribution flow | `docs/contributing.md` |
+| Durable history attribution or Git cold-cache diagnosis | `rg -l <topic> .vscode/.ai/context/` |
+| Latest recorded parser and OIF integration verification | `gzip -cd .vscode/.ai/archive/STATUS-20261123.md.gz` |
+| Old plans, specs, reports | `rg -l <topic> docs .vscode`; legacy boards are compressed under `.vscode/.ai/archive/` |
