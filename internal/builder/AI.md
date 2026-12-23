@@ -66,6 +66,9 @@ New Solidity syntax requires edits here.
   `seconds` through `weeks`, and `years`, including units removed by newer Solidity.
 - New binary operators use their precedence level; new primary forms use
   `parsePrimary`. Exponentiation is right-associative.
+- The try expression uses the ordinary call/member/index parser. A brace with
+  a leading named option belongs to the call. The success block belongs to
+  the try statement, including when it is empty.
 - Wire new syntax into its source-unit, contract-body, statement or type dispatch.
 
 ## Read when

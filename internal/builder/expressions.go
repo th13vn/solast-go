@@ -335,6 +335,10 @@ func (b *Builder) parsePostfix() ast.Node {
 }
 
 func (b *Builder) parseCallMemberIndex() ast.Node {
+	return b.parseCallMemberIndexWithTryBlock(false)
+}
+
+func (b *Builder) parseCallMemberIndexWithTryBlock(allowTryBlock bool) ast.Node {
 	startTok := b.peek()
 	expr := b.parsePrimary()
 
@@ -387,8 +391,7 @@ func (b *Builder) parseCallMemberIndex() ast.Node {
 		} else if b.check(lexer.LPAREN) {
 			expr = b.parseFunctionCall(expr)
 			b.setLocation(expr, startTok, b.previous())
-		} else if b.check(lexer.LBRACE) {
-			// Named arguments for function call options
+		} else if b.check(lexer.LBRACE) && (!allowTryBlock || b.tryBraceStartsCallOptions()) {
 			expr = b.parseFunctionCallOptions(expr)
 			b.setLocation(expr, startTok, b.previous())
 		} else {
@@ -397,6 +400,18 @@ func (b *Builder) parseCallMemberIndex() ast.Node {
 	}
 
 	return expr
+}
+
+// tryBraceStartsCallOptions distinguishes call options from the following
+// success block without consuming either. A Solidity statement cannot start
+// with a named option followed by a colon.
+func (b *Builder) tryBraceStartsCallOptions() bool {
+	if b.pos+2 >= len(b.tokens) {
+		return false
+	}
+	next := b.tokens[b.pos+1].Type
+	after := b.tokens[b.pos+2].Type
+	return after == lexer.COLON || (next == lexer.RBRACE && after == lexer.LPAREN)
 }
 
 func (b *Builder) parseFunctionCall(callee ast.Node) *ast.FunctionCall {

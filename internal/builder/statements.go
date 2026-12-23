@@ -327,8 +327,8 @@ func (b *Builder) parseRevertStatement() *ast.RevertStatement {
 func (b *Builder) parseTryStatement() *ast.TryStatement {
 	startTok := b.advance() // try
 	
-	// Parse try expression but don't consume { which is the body block
-	expr := b.parseTryExpression()
+	// Call options are part of the expression; the success block is not.
+	expr := b.parseCallMemberIndexWithTryBlock(true)
 	
 	node := &ast.TryStatement{
 		BaseNode:   ast.BaseNode{Type: ast.NodeTryStatement},
@@ -350,71 +350,6 @@ func (b *Builder) parseTryStatement() *ast.TryStatement {
 	
 	b.setLocation(node, startTok, b.previous())
 	return node
-}
-
-// parseTryExpression parses the expression after 'try' keyword
-// It's similar to parseExpression but doesn't consume { as FunctionCallOptions
-// since { is the try block body
-func (b *Builder) parseTryExpression() ast.Node {
-	return b.parseTryCallMemberIndex()
-}
-
-func (b *Builder) parseTryCallMemberIndex() ast.Node {
-	expr := b.parsePrimary()
-	
-	for {
-		if b.check(lexer.PERIOD) {
-			b.advance() // .
-			memberTok := b.advance()
-			expr = &ast.MemberAccess{
-				BaseNode:   ast.BaseNode{Type: ast.NodeMemberAccess},
-				Expression: expr,
-				MemberName: memberTok.Value,
-			}
-		} else if b.check(lexer.LBRACK) {
-			b.advance() // [
-			
-			var indexStart ast.Node
-			var indexEnd ast.Node
-			isRange := false
-			
-			if !b.check(lexer.COLON) && !b.check(lexer.RBRACK) {
-				indexStart = b.parseExpression()
-			}
-			
-			if b.check(lexer.COLON) {
-				isRange = true
-				b.advance() // :
-				if !b.check(lexer.RBRACK) {
-					indexEnd = b.parseExpression()
-				}
-			}
-			
-			b.expect(lexer.RBRACK)
-			
-			if isRange {
-				expr = &ast.IndexRangeAccess{
-					BaseNode:   ast.BaseNode{Type: ast.NodeIndexRangeAccess},
-					Base:       expr,
-					IndexStart: indexStart,
-					IndexEnd:   indexEnd,
-				}
-			} else {
-				expr = &ast.IndexAccess{
-					BaseNode: ast.BaseNode{Type: ast.NodeIndexAccess},
-					Base:     expr,
-					Index:    indexStart,
-				}
-			}
-		} else if b.check(lexer.LPAREN) {
-			expr = b.parseFunctionCall(expr)
-		} else {
-			// Don't parse { as FunctionCallOptions in try context
-			break
-		}
-	}
-	
-	return expr
 }
 
 func (b *Builder) parseCatchClause() *ast.CatchClause {

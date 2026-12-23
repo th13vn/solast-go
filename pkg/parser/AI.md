@@ -55,3 +55,5 @@ type Options struct {
   and keep their call node. The declaration side asserts a
   `VariableDeclarationStatement` node, because parameters are
   `VariableDeclaration` nodes too and would satisfy a weaker check.
+- `try_call_options_test.go` checks call options, contract creation, empty
+  success blocks, call spans and preservation of catches and later functions.
