@@ -97,3 +97,16 @@ func checkTryText(t *testing.T, input string, n ast.Node, want string) {
 		t.Fatalf("%T source = %q, want %q", n, got, want)
 	}
 }
+
+func TestTryMissingCatchIsNotClean(t *testing.T) {
+	input := `contract C { function run() external { try this.run() {} } function afterTry() external {} }`
+	result, recovered, err := ParseWithErrors(input, &Options{Tolerant: true})
+	if err != nil || len(recovered) != 1 || recovered[0].Message != "expected 'catch' after try success block" {
+		t.Fatalf("malformed try: err = %v, recovered = %v", err, recovered)
+	}
+	later := false
+	VisitSimple(result, &SimpleVisitor{FunctionDefinitionFn: func(n *ast.FunctionDefinition) { later = later || n.Name == "afterTry" }})
+	if !later {
+		t.Fatal("reporting the missing catch consumed a later function")
+	}
+}

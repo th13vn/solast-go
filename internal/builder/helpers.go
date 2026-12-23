@@ -79,17 +79,22 @@ func (b *Builder) expectKeyword(keyword string) lexer.Token {
 // Error handling
 
 func (b *Builder) addError(message string) {
+	b.recordError(message)
+	if b.options.Tolerant {
+		// Try to recover by skipping to next statement
+		b.synchronize()
+	}
+}
+
+// recordError reports a structural omission when the current token already
+// belongs to the enclosing construct and must not be consumed by recovery.
+func (b *Builder) recordError(message string) {
 	tok := b.peek()
 	b.errors = append(b.errors, &Error{
 		Message: message,
 		Line:    tok.Line,
 		Column:  tok.Column,
 	})
-	
-	if b.options.Tolerant {
-		// Try to recover by skipping to next statement
-		b.synchronize()
-	}
 }
 
 func (b *Builder) synchronize() {

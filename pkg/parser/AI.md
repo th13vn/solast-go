@@ -57,3 +57,5 @@ type Options struct {
   `VariableDeclaration` nodes too and would satisfy a weaker check.
 - `try_call_options_test.go` checks call options, contract creation, empty
   success blocks, call spans and preservation of catches and later functions.
+- `try_nested_test.go` covers both AST walkers, constructor options, nested
+  return bindings and typed catch clauses. A missing catch is a syntax error.

@@ -253,7 +253,9 @@ func Walk(node Node, visitor Visitor) {
 			for _, mod := range n.Modifiers {
 				Walk(mod, visitor)
 			}
-			Walk(n.Body, visitor)
+			if n.Body != nil {
+				Walk(n.Body, visitor)
+			}
 		}
 	case *ModifierDefinition:
 		if visitor.VisitModifierDefinition(n) {
@@ -400,6 +402,9 @@ func Walk(node Node, visitor Visitor) {
 	case *TryStatement:
 		if visitor.VisitTryStatement(n) {
 			Walk(n.Expression, visitor)
+			for _, param := range n.ReturnParameters {
+				Walk(param, visitor)
+			}
 			Walk(n.Body, visitor)
 			for _, clause := range n.CatchClauses {
 				Walk(clause, visitor)
@@ -592,7 +597,9 @@ func WalkSimple(node Node, visitor *SimpleVisitor) {
 		for _, mod := range n.Modifiers {
 			WalkSimple(mod, visitor)
 		}
-		WalkSimple(n.Body, visitor)
+		if n.Body != nil {
+			WalkSimple(n.Body, visitor)
+		}
 	case *ModifierDefinition:
 		if visitor.ModifierDefinitionFn != nil {
 			visitor.ModifierDefinitionFn(n)
@@ -774,6 +781,9 @@ func WalkSimple(node Node, visitor *SimpleVisitor) {
 			visitor.TryStatementFn(n)
 		}
 		WalkSimple(n.Expression, visitor)
+		for _, param := range n.ReturnParameters {
+			WalkSimple(param, visitor)
+		}
 		WalkSimple(n.Body, visitor)
 		for _, clause := range n.CatchClauses {
 			WalkSimple(clause, visitor)

@@ -347,6 +347,9 @@ func (b *Builder) parseTryStatement() *ast.TryStatement {
 		clause := b.parseCatchClause()
 		node.CatchClauses = append(node.CatchClauses, clause)
 	}
+	if len(node.CatchClauses) == 0 {
+		b.recordError("expected 'catch' after try success block")
+	}
 	
 	b.setLocation(node, startTok, b.previous())
 	return node

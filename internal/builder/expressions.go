@@ -409,9 +409,7 @@ func (b *Builder) tryBraceStartsCallOptions() bool {
 	if b.pos+2 >= len(b.tokens) {
 		return false
 	}
-	next := b.tokens[b.pos+1].Type
-	after := b.tokens[b.pos+2].Type
-	return after == lexer.COLON || (next == lexer.RBRACE && after == lexer.LPAREN)
+	return b.tokens[b.pos+2].Type == lexer.COLON
 }
 
 func (b *Builder) parseFunctionCall(callee ast.Node) *ast.FunctionCall {

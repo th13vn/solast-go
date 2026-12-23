@@ -42,6 +42,10 @@ type Node interface {
 
 ## Change checklist (new node type)
 
+Both walkers visit try return bindings before its success block and skip the
+absent body of an interface or abstract function. A typed nil body is not a
+nil Node interface.
+
 1. Add a `Node<Name>` constant + the struct (embed `BaseNode`, add `GetType/GetLocation/GetRange` if not provided by BaseNode pattern).
 2. Add `Visit<Name>` to `Visitor`, a default to `BaseVisitor`, a `<Name>Fn` to `SimpleVisitor`.
 3. Add a `case` for the node in BOTH `Walk` and `WalkSimple` (descend into its child `Node` fields).
