@@ -8,10 +8,21 @@ A Solidity Abstract Syntax Tree (AST) parser written in Go. Parse Solidity smart
 
 - **CLI Tool** - Parse Solidity files from command line with JSON output
 - **Go Package** - Import and use in your Go projects
-- **Multi-Version Support** - Supports Solidity 0.4.x through 0.8.x syntax
-- **Location Tracking** - Optional line/column and character range information
+- **Version coverage** - Parses constructs from Solidity 0.4.x through 0.8.x, with [documented limitations](docs/architecture.md)
+- **Location Tracking** - Optional line and column information and half-open byte ranges for supported nodes
 - **Tolerant Mode** - Continue parsing despite errors
 - **Version Detection** - Detect Solidity version from pragma directives
+
+## Parser and scanner compatibility
+
+The published parser is **v0.1.16**. It is a hand-written parser, not a compiler.
+It recognizes syntax across Solidity versions without checking type correctness,
+version-specific legality or import availability. ANTLR files are reference material.
+
+W3GoAudit v0.9.0 pins this parser. Core v0.8.0 predates the try/catch fix.
+Installing the standalone CLI does not update a scanner that
+already embeds another parser. Rebuild the scanner and regenerate its source
+database to pick up the change. Updating detector rules is independent.
 
 ## Installation
 
@@ -109,6 +120,9 @@ func main() {
 // Parse Solidity source code
 func Parse(input string, opts *Options) (*ast.SourceUnit, error)
 
+// Keep track of recovered syntax errors in tolerant mode
+func ParseWithErrors(input string, opts *Options) (*ast.SourceUnit, []*Error, error)
+
 // Parse and return JSON
 func ParseToJSON(input string, opts *Options) ([]byte, error)
 
@@ -116,7 +130,7 @@ func ParseToJSON(input string, opts *Options) ([]byte, error)
 type Options struct {
     Tolerant bool  // Continue parsing despite errors
     Loc      bool  // Include line/column location
-    Range    bool  // Include character range
+    Range    bool  // Include half-open byte offsets
 }
 ```
 
@@ -182,24 +196,18 @@ Earlier versions sent these to the declaration path, recovered on the `(`, and
 dropped the statement, so downstream analyzers saw the enclosing function
 without that call. Upgrade if you build call graphs or detect low-level calls.
 
-Version 0.1.13 clears the parse-loss backlog found on 507 verified
-contracts (166 tolerant diagnostics down to 1): EVM builtins spelled like
-Solidity keywords inside assembly (`address()`, `return(p, n)`,
-`revert(p, n)`), Yul functions with `->` return variables, dotted entries in
-`using { L.f } for T` lists, custom-error parameters named with a contextual
-keyword, identifier-led `for` initializers, locals with a dotted array type,
-and tuple assignments with `a[i].m` targets. Assembly-heavy libraries such as
-Solady and OpenZeppelin `Address` now keep their `return`/`revert` statements.
+Version 0.1.13 improved Yul builtins, dotted `using` entries, custom-error
+parameter names, loop initializers and qualified array types. Version 0.1.14
+added the legacy ether units `szabo` and `finney`. Version 0.1.15 accepts
+contextual identifiers in named arguments and call options.
 
-Version 0.1.14 accepts the pre-0.7 ether units `szabo` and `finney`. Older
-verified contracts such as MUSystem (`100 * 1 finney`) lost everything after
-the first unit to tolerant-mode recovery; upgrade if you analyze contracts
-compiled before Solidity 0.7.
-
-Version 0.1.15 accepts contextual keywords in named arguments and call options,
-including forms such as `receiveWithAuthorization({from: ...})` and
-`target.call{from: ...}(...)`. Earlier versions reported a parse error and could
-lose the rest of the enclosing contract in tolerant mode.
+Version 0.1.16 keeps the call and options separate from the success block in
+`try target.run{value: amount, gas: limit}(amount) returns (uint result) { ... } catch { ... }`.
+This applies to nested calls and contract creation as well. Both visitors walk
+return bindings before the success block and skip absent interface bodies.
+A missing `catch` produces a diagnostic. For tooling, use
+[ParseWithErrors](docs/getting-started.md#tolerant-mode) to distinguish a
+complete parse from tolerant recovery.
 
 ## Development
 

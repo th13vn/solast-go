@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Cobra CLI wrapper over [[parser-index]]. Useful for manual inspection and as a reference for the public API. Built via `make build` (embeds version/commit/build-time through ldflags).
+Cobra CLI wrapper over [parser](../../pkg/parser/AI.md). Useful for manual inspection and as a reference for the public API. Built via `make build` (embeds version/commit/build-time through ldflags).
 
 ## main.go
 

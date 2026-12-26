@@ -37,7 +37,7 @@ SourceUnit
 1. **Lexer** (`internal/lexer`)
    - Tokenizes Solidity source code
    - Handles keywords, identifiers, literals, operators
-   - Supports all Solidity versions
+   - Recognizes tokens across Solidity 0.4.x to 0.8.x; not a compiler compatibility check
 
 2. **Parser/Builder** (`internal/builder`)
    - Recursive descent parser
@@ -102,6 +102,7 @@ SourceUnit
 | `BinaryOperation` | `a + b`, `a == b`, etc. |
 | `UnaryOperation`  | `!a`, `-b`, `++i`       |
 | `FunctionCall`    | `foo(arg1, arg2)`       |
+| `FunctionCallOptions` | `target.run{value: amount}` before the argument list |
 | `MemberAccess`    | `obj.member`            |
 | `IndexAccess`     | `arr[0]`                |
 | `Identifier`      | Variable name           |

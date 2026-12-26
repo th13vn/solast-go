@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The package external consumers import (`github.com/th13vn/solast-go/pkg/parser`). Thin facade over [[builder]] + [[ast-index]]. This is the only API surface w3goaudit depends on — keep it backward-compatible.
+The package external consumers import (`github.com/th13vn/solast-go/pkg/parser`). Thin facade over [builder](../../internal/builder/AI.md) + [ast](../ast/AI.md). W3GoAudit consumes this API and the AST types. Keep both backward-compatible.
 
 ## parser.go
 
@@ -39,8 +39,7 @@ type Options struct {
 - `TestLocalVarContextualKeyword` proves the v0.1.11 local-declaration repair:
   storage, memory, elementary, and calldata declarations may use contextual
   keyword names without recovered errors or loss of later functions.
-- `parse_loss_backlog_test.go` pins the real-corpus parse-loss backlog (166
-  tolerant diagnostics across 23 files, reduced to six parser root causes):
+- `parse_loss_backlog_test.go` covers these syntax cases:
   Yul builtins spelled like Solidity keywords (`address()`, `return`,
   `revert`), Yul function `->` return variables, dotted `using { L.f }` entries,
   contextual-keyword custom-error parameter names, identifier-led for-init

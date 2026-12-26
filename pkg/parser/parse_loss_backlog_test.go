@@ -5,13 +5,8 @@ import (
 	"testing"
 )
 
-// The tests in this file come from a real-corpus scan (507 verified contracts)
-// that surfaced 166 tolerant-mode parse diagnostics across 23 files. Each test
-// pins one root cause with a minimal repro reduced from the production source
-// named in its comment, and each one also asserts that the declaration AFTER
-// the construct survives: in tolerant mode `expect()` does not advance on a
-// mismatch, so a single unhandled token can desynchronize the parser and
-// silently drop the rest of the contract or file.
+// Each case checks the parsed node and the declaration that follows it.
+// An apparently successful tolerant parse can otherwise hide a truncated file.
 
 // decodeAST parses cleanly (see parseClean) and returns the AST as generic
 // JSON so a test can assert on node structure instead of substrings.
@@ -65,20 +60,7 @@ func requireAfterFunction(t *testing.T, root any) {
 	}
 }
 
-// TestYulBuiltinsSpelledLikeSolidityKeywords guards the largest cascade in the
-// corpus. Inside assembly, `address()`, `revert(p, n)` and `return(p, n)` are
-// ordinary EVM builtins, but the lexer classifies `address`, `revert` and
-// `return` as Solidity keywords, and the Yul parser only accepted IDENTIFIER
-// tokens. `mstore(0x14, address())` then failed on the `(` after the literal
-// `address` and desynchronized the rest of the file (solady ERC20.sol,
-// euler-vault-kit Dispatch.sol / BorrowUtils.sol); `revert(fmp, 0x44)`
-// desynchronized v4-core CustomRevert.sol. With literal-only arguments the
-// same statements were dropped with NO recovered error at all, so every
-// `return(0, 0x20)` in assembly silently vanished from the AST.
-//
-// Solidity-only keywords are plain Yul identifiers, so the same rule also
-// covers contextual keywords referenced from assembly (`shl(96, from)`) and
-// the external-function-pointer members `g.address` / `g.selector`.
+// Yul names can coincide with Solidity keywords.
 func TestYulBuiltinsSpelledLikeSolidityKeywords(t *testing.T) {
 	cases := []struct {
 		name string
@@ -118,11 +100,7 @@ contract C {
 	}
 }
 
-// TestYulFunctionReturnVariables guards `function h(a) -> b { ... }` inside
-// assembly. The parser looked for `=>` (ARROW) instead of the `->`
-// (RIGHT_ARROW) token the lexer produces, so every Yul function with return
-// variables failed at the arrow and swallowed the rest of the file. Not seen in
-// the backlog corpus; found while probing the Yul parser for the cases above.
+// A Yul function can declare named return values.
 func TestYulFunctionReturnVariables(t *testing.T) {
 	src := `pragma solidity ^0.8.20;
 contract C {
@@ -152,12 +130,7 @@ contract C {
 	requireAfterFunction(t, root)
 }
 
-// TestUsingForQualifiedFunctionList guards `using { Lib.fn, ... } for T global`
-// – the grammar's identifierPath entries – as written by every prb-math
-// ValueType.sol (`using { Casting.intoSD59x18, ... } for SD1x18 global;`,
-// `using { Helpers.add as +, ... } for SD59x18 global;`). The list parser read
-// a single IDENTIFIER per entry, died on the `.`, and in tolerant mode lost
-// every following using directive and the rest of the file.
+// Qualified paths in a using list must retain every component.
 func TestUsingForQualifiedFunctionList(t *testing.T) {
 	src := `pragma solidity >=0.8.19;
 import "./Casting.sol" as Casting;
@@ -202,12 +175,7 @@ contract C {
 	requireAfterFunction(t, root)
 }
 
-// TestErrorParameterContextualKeywordName guards custom-error parameters named
-// with a contextual keyword, e.g. Axelar's
-// `error TokenManagerDeploymentFailed(bytes error);`. Function and event
-// parameters already accepted contextual keywords as names; error parameters
-// only took IDENTIFIER, so the `error` name failed `expect(',')` and the
-// desync dropped the rest of IInterchainTokenService (44 diagnostics).
+// Custom error parameters can use contextual names.
 func TestErrorParameterContextualKeywordName(t *testing.T) {
 	src := `pragma solidity ^0.8.0;
 interface I {
@@ -235,14 +203,7 @@ interface I {
 	requireAfterFunction(t, root)
 }
 
-// TestForInitExpressionStatement guards for-loop init clauses that are
-// expressions starting with an identifier, as in prb-math Math.sol
-// `for (yAux >>= 1; yAux > 0; yAux >>= 1)`. The init clause chose the
-// declaration path whenever the first token could start a type name, so any
-// identifier-led expression was parsed as a nameless declaration: a compound
-// assignment such as `>>=` then failed on the missing `;`, and a plain
-// `for (i = 0; ...)` was silently recorded as a declaration of type `i`. The
-// init clause now uses the same lookahead as a statement.
+// Identifier-led for initializers can be expressions rather than declarations.
 func TestForInitExpressionStatement(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -280,12 +241,7 @@ contract C {
 	}
 }
 
-// TestLocalDeclarationQualifiedArrayType guards local declarations whose type
-// is a qualified name with array dimensions, as in Curve Swaps.sol
-// `Storage.Assimilator[] memory _reserves = curve.assets;`. The statement
-// lookahead skipped array brackets BEFORE the `.member` path, the reverse of
-// the grammar's order, so it met `[` where it expected a location or name and
-// sent the declaration down the expression path, which died on `memory`.
+// Array dimensions come after a qualified type path.
 func TestLocalDeclarationQualifiedArrayType(t *testing.T) {
 	decls := []struct {
 		name string
@@ -343,15 +299,7 @@ contract C {
 	}
 }
 
-// TestTupleAssignmentIndexedMemberTargets guards tuple assignments whose
-// components are member accesses on an indexed value, as in
-// ethereum-vault-connector EthereumVaultConnector.sol
-// `(batchItemsResult[i].success, batchItemsResult[i].result) = ...;` and
-// Set.sol `(setStorage.firstElement, setStorage.elements[index2].value) = ...;`.
-// The speculative tuple-declaration parse stopped at the `.` after `[i]`, then
-// backtracked to the position AFTER the opening `(` rather than before it, so
-// the expression parser saw `items[i].ok, ...` without its parenthesis and
-// failed on the comma.
+// Indexed member assignments must survive tuple backtracking.
 func TestTupleAssignmentIndexedMemberTargets(t *testing.T) {
 	cases := []struct {
 		name string

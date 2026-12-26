@@ -26,4 +26,4 @@
   (`Casting.intoSD59x18`, prb-math `ValueType.sol`). Reading one `IDENTIFIER`
   died on the `.` and dropped every later using directive in the file.
 - Custom-error parameter names accept contextual keywords like event and
-  function parameters do (`error DeploymentFailed(bytes error);`, Axelar).
+  function parameters do (`error DeploymentFailed(bytes error);`).

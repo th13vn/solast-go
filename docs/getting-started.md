@@ -79,22 +79,22 @@ func main() {
         }
     `
 
-    ast, err := parser.Parse(source, nil)
+    tree, err := parser.Parse(source, nil)
     if err != nil {
         log.Fatal(err)
     }
 
-    fmt.Printf("Parsed %d top-level elements\n", len(ast.Children))
+    fmt.Printf("Parsed %d top-level elements\n", len(tree.Children))
 }
 ```
 
 ### Parsing with Options
 
 ```go
-ast, err := parser.Parse(source, &parser.Options{
+tree, err := parser.Parse(source, &parser.Options{
     Tolerant: true,  // Continue parsing despite errors
     Loc:      true,  // Include line/column information
-    Range:    true,  // Include character range
+    Range:    true,  // Include byte range
 })
 ```
 
@@ -127,7 +127,7 @@ visitor := &ast.SimpleVisitor{
     },
 }
 
-parser.VisitSimple(ast, visitor)
+parser.VisitSimple(tree, visitor)
 ```
 
 ### Version Detection
@@ -177,7 +177,7 @@ visitor := &ast.SimpleVisitor{
         functions = append(functions, node.Name)
     },
 }
-parser.VisitSimple(ast, visitor)
+parser.VisitSimple(tree, visitor)
 
 fmt.Printf("Functions: %v\n", functions)
 ```
@@ -197,6 +197,7 @@ visitor := &ast.SimpleVisitor{
         }
     },
 }
+parser.VisitSimple(tree, visitor)
 ```
 
 ### Find All State Variables
@@ -210,6 +211,7 @@ visitor := &ast.SimpleVisitor{
         }
     },
 }
+parser.VisitSimple(tree, visitor)
 ```
 
 ### Check Contract Inheritance
@@ -223,23 +225,36 @@ visitor := &ast.SimpleVisitor{
         }
     },
 }
+parser.VisitSimple(tree, visitor)
 ```
 
 ## Error Handling
 
 ### Tolerant Mode
 
-In tolerant mode, the parser continues even when encountering syntax errors:
+The default is strict. With `Tolerant: true`, `Parse` can return a partial
+tree with no error. Inspect the recovered errors before trusting the result:
 
 ```go
-ast, err := parser.Parse(badSource, &parser.Options{Tolerant: true})
-// err will be nil, but ast may be incomplete
+tree, recovered, err := parser.ParseWithErrors(source, &parser.Options{
+    Tolerant: true, Loc: true, Range: true,
+})
+if err != nil {
+    return err
+}
+for _, issue := range recovered {
+    fmt.Printf("%d:%d: %s\n", issue.Line, issue.Column, issue.Message)
+}
+fmt.Printf("%d top-level nodes, %d recovered errors\n", len(tree.Children), len(recovered))
 ```
+
+This is the API used by the scanner. A recovered error means a declaration
+or statement may be missing. Syntax validation does not replace compilation.
 
 ### Parser Errors
 
 ```go
-ast, err := parser.Parse(source, nil)
+_, err := parser.Parse(source, nil)
 if err != nil {
     if parserErr, ok := err.(*parser.ParserError); ok {
         for _, e := range parserErr.Errors {

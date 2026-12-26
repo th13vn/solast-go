@@ -2,7 +2,8 @@
 
 - `peek` (12) / `previous` (19) / `advance` (26) / `check(t)` (33) / `nextTokenIs(t)` (44, one token of lookahead, consumes nothing) / `isAtEnd` (51).
 - `expect(t)` (55): on match advance+return; on mismatch `addError`. **TOLERANT MODE: does NOT advance on mismatch** (lets `synchronize` recover). Non-tolerant: advances to avoid infinite loops. *This is the trap behind the historical `from`-field desync bug.*
-- `synchronize` (95): skips to the next `;` or top-level keyword after an error.
+- A missing catch uses `recordError` without synchronizing. The next token may belong to the enclosing block.
+- `synchronize`: skips to the next `;` or top-level keyword after an error.
 - `isContextualKeyword()` (132): `FROM|ERROR|REVERT|GLOBAL|TRANSIENT|LAYOUT|AT` — keywords usable as identifiers.
 - `expectMemberName()` (147): identifier **or** contextual keyword; **use this for every declaration NAME** (struct members types.go:353, enum values types.go:388) instead of bare `expect(IDENTIFIER)`, or a member named `from` desyncs the parser and silently drops the rest of the contract.
 - `parseFunctionCall` and `parseFunctionCallOptions` use `expectMemberName()` for names inside `{name: value}` groups. Bare `expect(IDENTIFIER)` rejects contextual keywords such as `from` and can desynchronize the rest of a contract in tolerant mode.

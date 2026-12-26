@@ -24,7 +24,7 @@ type Token struct {
 - Special: `EOF`, `ILLEGAL`, `COMMENT` (lexer.go:15)
 - Literals: `IDENTIFIER`, `NUMBER`, `HEX_NUMBER`, `STRING`, `HEX_STRING`, `UNICODE_STRING` (lexer.go:20)
 - Keywords (~69): control flow, visibility, mutability, contract kinds, members, storage, type modifiers (lexer.go:28)
-- **Contextual keywords**: `FROM`, `GLOBAL`, `REVERT`, `ERROR`, `TRANSIENT`, `LAYOUT`, `AT`, `UNICODE`, `HEX`, `LET` — keyword tokens that are ALSO legal identifiers in some positions (struct/enum members, params, var names). Mishandling these desyncs the parser — see [[builder]] `expectMemberName`.
+- **Contextual keywords**: `FROM`, `GLOBAL`, `REVERT`, `ERROR`, `TRANSIENT`, `LAYOUT`, `AT`, `UNICODE`, `HEX`, `LET` — keyword tokens that are ALSO legal identifiers in some positions (struct/enum members, params, var names). Mishandling these desyncs the parser — see [builder](../builder/AI.md) `expectMemberName`.
 - Typed keywords: `INT`, `UINT`, `BYTE`, `BYTES_N`, `FIXED_N`, `UFIXED_N` (lexer.go:102) — `uint256`/`bytes32`/`fixedMxN` are classified by suffix at scan time, not stored as one token per width.
 - Operators & punctuation: assignment (13), comparison (6), logical (3), bitwise (7), arithmetic (6), unary (2), brackets/delimiters (lexer.go:110).
 
@@ -46,7 +46,7 @@ type Token struct {
 `UNICODE_STRING` when the scanned word is exactly `hex` or `unicode` **and** the
 very next character is a quote (`hex"1900"`, `unicode"..."`). Solidity binds the
 prefix to the immediately following quote, so `hex` / `unicode` stay ordinary
-identifiers everywhere else. Both token types existed and [[builder]]
+identifiers everywhere else. Both token types existed and [builder](../builder/AI.md)
 `parseStringLiteral` already branched on them, but nothing ever produced them:
 the prefix lexed as a bare keyword and the quote became a separate `STRING`,
 which `parsePrimary` rejected with "expected expression" and — in tolerant mode —
@@ -57,7 +57,7 @@ the body is scanned as a string.
 ## Change checklist (new keyword/operator/literal)
 
 1. Add a `TokenType` constant (lexer.go:14-170).
-2. If a keyword: add to `keywords` (318). If it can also be an identifier, add it to `isContextualKeyword` in [[builder]] AND `expectMemberName` coverage.
+2. If a keyword: add to `keywords` (318). If it can also be an identifier, add it to `isContextualKeyword` in [builder](../builder/AI.md) AND `expectMemberName` coverage.
 3. Add a `tokenNames` entry (172) so error messages are readable.
 4. New operator → extend `readOperator` (preserve longest-match order). New literal shape → extend the relevant `read*` scanner.
 5. Add a case to `lexer_test.go` (it asserts token streams).

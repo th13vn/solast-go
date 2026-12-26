@@ -16,17 +16,9 @@ too.
 
 ## Yul identifiers spelled like Solidity keywords (statements.go)
 
-The lexer tokenizes assembly with the Solidity keyword table, so the EVM
-builtins `address`, `return` and `revert` (and any Solidity-only keyword used
-as a Yul name, such as `from` or `error`) arrive as keyword tokens. The Yul
-parser used to accept only `IDENTIFIER`:
-
-- `mstore(0x14, address())` read `address` as a literal, failed on the `(`, and
-  desynchronized the rest of the file (solady `ERC20.sol`, euler `Dispatch.sol`).
-- `revert(p, 0x44)` in statement position was skipped token by token until an
-  identifier argument started a bogus statement (v4-core `CustomRevert.sol`).
-- with literal-only arguments, `return(0, 0x20)` / `revert(0, 0)` vanished
-  with NO recovered error: silent AST loss in every OpenZeppelin `Address.sol`.
+The lexer uses Solidity tokens, but inside assembly the parser must recognize
+builtins such as `address()`, `return(p, n)` and `revert(p, n)`. Tests check
+that these operations remain present even when all arguments are literals.
 
 `parseAssemblyStatement_`, `parseAssemblyExpression`,
 `parseAssemblyExpressionOrAssignment`, `parseAssemblyLocalDefinition`,

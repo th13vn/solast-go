@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The public, serializable AST. Every node the [[builder]] produces is a struct here. Consumers (e.g. w3goaudit) import this package and traverse it with the visitor. Adding new syntax means adding a node type AND wiring it into the visitor walkers.
+The public, serializable AST. Every node the [builder](../../internal/builder/AI.md) produces is a struct here. Consumers (e.g. w3goaudit) import this package and traverse it with the visitor. Adding new syntax means adding a node type AND wiring it into the visitor walkers.
 
 ## nodes.go (~650 lines)
 
@@ -49,4 +49,4 @@ nil Node interface.
 1. Add a `Node<Name>` constant + the struct (embed `BaseNode`, add `GetType/GetLocation/GetRange` if not provided by BaseNode pattern).
 2. Add `Visit<Name>` to `Visitor`, a default to `BaseVisitor`, a `<Name>Fn` to `SimpleVisitor`.
 3. Add a `case` for the node in BOTH `Walk` and `WalkSimple` (descend into its child `Node` fields).
-4. Add a `setLocation` case in [[builder]] helpers.go.
+4. Add a `setLocation` case in [builder](../../internal/builder/AI.md) helpers.go.

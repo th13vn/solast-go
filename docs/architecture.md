@@ -1,6 +1,6 @@
 # Architecture
 
-How solast-go turns Solidity source into an AST, and where each responsibility lives. For per-package detail with file:line references, read each package's `AI.md`.
+How solast-go turns Solidity source into an AST, and where each responsibility lives.
 
 ## The pipeline
 
@@ -43,6 +43,16 @@ This is exactly what happened with a struct field named `from` (a contextual key
 
 **Rule of thumb:** any place that reads a declaration NAME must use `expectMemberName()`, not bare `expect(IDENTIFIER)`; and tooling should call `ParseWithErrors` so silent truncation is visible.
 
+## Try expressions and bindings
+
+The ordinary call/member/index parser also reads a `try` expression. A named
+option followed by a colon starts an option list. The following success block,
+including an empty one, belongs to the statement. The parser keeps the return
+parameters and each typed or untyped catch separately. If no catch follows,
+`recordError` reports the omission without advancing over the next declaration.
+Both visitors see the return bindings before the body. A declaration without
+a body has no block to visit.
+
 ## Contextual keywords
 
 `from`, `error`, `revert`, `global`, `transient`, `layout`, `at` are keyword tokens (the lexer emits e.g. `FROM`) that are *also* legal identifiers in Solidity. The builder permits them as names via `isContextualKeyword()` (parameters, variables, primary expressions) and `expectMemberName()` (struct/enum members). When adding a new contextual keyword, update both the lexer keyword map and these helpers.
@@ -61,4 +71,4 @@ This is exactly what happened with a struct field named `from` (a contextual key
 | New public API | `pkg/parser` (additive only) |
 | New CLI capability | `cmd/solast` |
 
-Full step-by-step lives in `docs/development.md` ("Adding Support for New Solidity Features") and the `solast-go-update` skill.
+See [Adding support for new syntax](development.md#adding-support-for-new-solidity-features) for the development workflow.

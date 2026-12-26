@@ -18,7 +18,7 @@ A change is done when `go test -count=1 ./...` passes and the public parser outp
 
 ## Invariants
 - New syntax requires lexer, builder and AST edits by hand, because the parser is hand-written and editing `grammar/*.g4` or running `make generate` does not change runtime behavior.
-- Tolerant mode is the default for tooling. `expect()` does not advance on mismatch, and recovery uses `synchronize()`. Use `expectMemberName()` for declaration names and prefer `ParseWithErrors` to detect truncation, because mishandled tokens can silently drop the rest of a contract.
+- The parser API defaults to strict mode. W3GoAudit opts into tolerant mode with `ParseWithErrors`. On mismatch, tolerant `expect()` delegates recovery to `synchronize()`. Use `expectMemberName()` for declaration names and prefer `ParseWithErrors` to detect truncation, because mishandled tokens can silently drop the rest of a contract.
 - Handle contextual keywords `from`, `error`, `revert`, `global`, `transient`, `layout` and `at` in the lexer and `isContextualKeyword`/`expectMemberName`, because they can be identifiers.
 - Local-variable declaration lookahead must accept the same contextual-keyword names as `parseVariableDeclaration`, including `UserInfo storage from = ...`.
 - When `(` follows an elementary type, local-declaration lookahead must choose the expression path, so statement-leading conversions such as `address(x).call(b)` and `address(x).delegatecall(b)` are not dropped.
@@ -27,18 +27,15 @@ A change is done when `go test -count=1 ./...` passes and the public parser outp
 - Named arguments and call-option names use `expectMemberName()`. Forms such as `receiveWithAuthorization({from: ...})` must parse without recovery.
 - Changes to `pkg/parser` and the JSON node shape must be additive, because w3goaudit consumes them as public contracts.
 - The module version is the `VERSION` file plus a matching `vX.Y.Z` git tag, because the Go module proxy indexes the tagged version.
-- To update grammar or add Solidity syntax, use the global `w3goaudit-dev` skill, which superseded the retired `solast-go-update` skill (see NOW.md).
+- v0.1.16 preserves try expressions, options and arm-local bindings. Consumers
+  must rebuild cached analysis when changing the parser dependency.
 
 ## Read when
 Records outside the code. Search old ones with `rg -l <topic> <folder>`.
 | When you need | Read |
 |---|---|
-| Current work and unresolved owner decisions | `.vscode/.ai/NOW.md` |
 | What the project does | `docs/overview.md` |
 | Pipeline internals | `docs/architecture.md` |
 | Installation and first parse | `docs/getting-started.md` |
 | Development setup and adding syntax | `docs/development.md` |
 | Contribution flow | `docs/contributing.md` |
-| Durable history attribution or Git cold-cache diagnosis | `rg -l <topic> .vscode/.ai/context/` |
-| Latest recorded parser and OIF integration verification | `gzip -cd .vscode/.ai/archive/STATUS-20261123.md.gz` |
-| Old plans, specs, reports | `rg -l <topic> docs .vscode`; legacy boards are compressed under `.vscode/.ai/archive/` |

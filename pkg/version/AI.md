@@ -4,6 +4,10 @@
 
 Parse and compare **Solidity language versions** and detect `pragma solidity` constraints from source. Independent of the module's own release version (that's the `VERSION` file). Used to reason about which language features a contract targets.
 
+For a parser upgrade, compare `VERSION` with the consuming module dependency.
+Do not infer the parser release from a source file's pragma or from a scanner
+report's schema version.
+
 ## version.go
 
 **Version** (version.go:12): `{Major, Minor, Patch int}`.

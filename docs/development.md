@@ -4,7 +4,7 @@ This guide covers setting up a development environment and understanding the cod
 
 ## Prerequisites
 
-- Go 1.21 or later
+- A patched Go toolchain that satisfies `go.mod`
 - Git
 
 ## Setup
@@ -64,12 +64,12 @@ solast-go/
 # Build CLI with version info (recommended)
 make build
 
-# Build CLI (dev, quick, no version info)
+# Build CLI without explicit linker flags
 go build -o solast ./cmd/solast
 
 # Check version
 ./solast --version
-# Output: solast version 0.1.0 (commit: abc1234, built: 2024-01-01T00:00:00Z)
+# Check the reported version against VERSION and the intended source revision.
 
 # Build release binaries for all platforms
 make release
@@ -78,15 +78,12 @@ make release
 
 ### Version Information
 
-Version is read from the `VERSION` file and embedded at build time:
+`make build` reads the module version from `VERSION`. A plain Go build may
+instead report module build information. Check both the file and the binary:
 
 ```bash
-# Show current version
-make version
-
-# Update version (edit VERSION file)
-echo "0.2.0" > VERSION
-make build
+cat VERSION
+./solast --version
 ```
 
 ## Testing
@@ -232,7 +229,7 @@ visitor := &ast.SimpleVisitor{
         fmt.Println(n.Name)
     },
 }
-parser.VisitSimple(ast, visitor)
+parser.VisitSimple(tree, visitor)
 ```
 
 ## Adding Support for New Solidity Features
@@ -397,17 +394,12 @@ go tool pprof cpu.prof
 
 ## Release Process
 
-1. Update version in `VERSION` file
-2. Update CHANGELOG.md (if exists)
-3. Commit changes: `git commit -am "Release v0.2.0"`
-4. Create git tag: `git tag v0.2.0`
-5. Push changes and tag:
-   ```bash
-   git push origin main
-   git push origin v0.2.0
-   ```
-6. Build release binaries: `make release`
-7. Go module proxy will automatically index the new version
+1. Check `VERSION`, the public parser contract and the example programs.
+2. Run `go test -count=1 ./...`, race and shuffled tests, and `go vet ./...`.
+3. Inspect the explicit release file list, all reachable history and the build
+   artifacts. Keep credentials, generated outputs and private inputs out of Git.
+4. After approval, publish a new matching module tag. Do not change an existing
+   module tag. Consuming applications must update the dependency and rebuild.
 
 ## Questions?
 

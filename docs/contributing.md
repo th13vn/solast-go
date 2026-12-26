@@ -233,3 +233,9 @@ func TestNewKeyword(t *testing.T) {
 
 Thank you for contributing!
 
+## Safe examples
+
+Use a minimal synthetic Solidity input. When fixing recovery, test that the
+following declaration survives in tolerant mode and that the recovered-error
+list is empty for valid input. Do not attach project reports, credentials,
+private paths or source copied from an audit to a public issue or patch.
